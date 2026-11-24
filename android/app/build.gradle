@@ -16,8 +16,20 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // 플레이 올리기용 서명 (GitHub Actions 비밀값에서만 읽음 — 열쇠 파일·비밀번호는 저장소에 없음)
+    signingConfigs {
+        release {
+            if (System.getenv("TTIRING_KEYSTORE")) {
+                storeFile file(System.getenv("TTIRING_KEYSTORE"))
+                storePassword System.getenv("TTIRING_STORE_PASS")
+                keyAlias System.getenv("TTIRING_KEY_ALIAS")
+                keyPassword System.getenv("TTIRING_KEY_PASS")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (System.getenv("TTIRING_KEYSTORE")) signingConfig signingConfigs.release
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

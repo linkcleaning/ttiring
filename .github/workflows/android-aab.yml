@@ -1,0 +1,47 @@
+# 띠링 안드로이드 앱 파일(AAB) 만들기 — Actions 탭에서 [Run workflow] 한 번이면 끝
+# 결과: 실행 화면 맨 아래 Artifacts 의 "ttiring-aab" (이 파일을 플레이 콘솔에 올림)
+name: 안드로이드 AAB 만들기
+on:
+  workflow_dispatch:
+    inputs:
+      versionCode:
+        description: '버전 번호 (올릴 때마다 1씩 올림)'
+        required: true
+        default: '1'
+      versionName:
+        description: '보이는 버전'
+        required: true
+        default: '1.1.0'
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync android
+      - name: 서명 열쇠 꺼내기
+        env: { KS: '${{ secrets.TTIRING_KEYSTORE_B64 }}' }
+        run: |
+          if [ -z "$KS" ]; then echo "서명 열쇠(TTIRING_KEYSTORE_B64)가 아직 없어요"; exit 1; fi
+          echo "$KS" | base64 -d > $RUNNER_TEMP/upload.jks
+          echo "TTIRING_KEYSTORE=$RUNNER_TEMP/upload.jks" >> $GITHUB_ENV
+      - name: AAB 만들기
+        working-directory: android
+        env:
+          TTIRING_STORE_PASS: ${{ secrets.TTIRING_STORE_PASS }}
+          TTIRING_KEY_PASS: ${{ secrets.TTIRING_STORE_PASS }}
+          TTIRING_KEY_ALIAS: upload
+        run: |
+          chmod +x gradlew
+          ./gradlew bundleRelease -PappVersionCode=${{ inputs.versionCode }} -PappVersionName=${{ inputs.versionName }}
+      - run: rm -f $RUNNER_TEMP/upload.jks
+        if: always()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ttiring-aab
+          path: android/app/build/outputs/bundle/release/app-release.aab
