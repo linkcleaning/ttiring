@@ -1,22 +1,33 @@
-# 띠링 안드로이드 앱 파일(AAB) 만들기 — Actions 탭에서 [Run workflow] 한 번이면 끝
-# 결과: 실행 화면 맨 아래 Artifacts 의 "ttiring-aab" (이 파일을 플레이 콘솔에 올림)
+# 띠링 안드로이드 앱 파일(AAB) 만들기 — android/RELEASE.txt 버전을 올려 push 하면 자동 실행
+# 결과: 저장소 Releases 에 ttiring-버전.aab (이 파일을 플레이 콘솔에 올림)
 name: 안드로이드 AAB 만들기
 on:
+  push:
+    branches: [main]
+    paths: ['android/RELEASE.txt']   # 이 파일의 버전 숫자를 바꿔 올리면 자동으로 만들어짐
   workflow_dispatch:
     inputs:
       versionCode:
         description: '버전 번호 (올릴 때마다 1씩 올림)'
-        required: true
-        default: '1'
+        required: false
+        default: ''
       versionName:
         description: '보이는 버전'
-        required: true
-        default: '1.1.0'
+        required: false
+        default: ''
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: 버전 읽기
+        run: |
+          VC="${{ inputs.versionCode }}"; VN="${{ inputs.versionName }}"
+          [ -z "$VC" ] && VC=$(grep -oP 'versionCode=\K[0-9]+' android/RELEASE.txt)
+          [ -z "$VN" ] && VN=$(grep -oP 'versionName=\K[0-9.]+' android/RELEASE.txt)
+          echo "VC=$VC" >> $GITHUB_ENV; echo "VN=$VN" >> $GITHUB_ENV
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - uses: actions/setup-java@v4
@@ -38,10 +49,11 @@ jobs:
           TTIRING_KEY_ALIAS: upload
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease -PappVersionCode=${{ inputs.versionCode }} -PappVersionName=${{ inputs.versionName }}
+          ./gradlew bundleRelease -PappVersionCode=$VC -PappVersionName=$VN
       - run: rm -f $RUNNER_TEMP/upload.jks
         if: always()
-      - uses: actions/upload-artifact@v4
-        with:
-          name: ttiring-aab
-          path: android/app/build/outputs/bundle/release/app-release.aab
+      - name: 내려받기 쉽게 '릴리스'에 올리기
+        run: |
+          cp android/app/build/outputs/bundle/release/app-release.aab ttiring-$VN-$VC.aab
+          gh release create "android-$VN-$VC" "ttiring-$VN-$VC.aab" --title "띠링 안드로이드 $VN ($VC)" --notes "플레이 콘솔에 이 .aab 파일을 끌어다 놓으면 됩니다." || gh release upload "android-$VN-$VC" "ttiring-$VN-$VC.aab" --clobber
+        env: { GH_TOKEN: '${{ github.token }}' }
