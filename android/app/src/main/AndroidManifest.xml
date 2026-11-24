@@ -42,4 +42,6 @@
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <!-- 태블릿·크롬북에서도 설치되게 (플레이 경고 11/24) -->
+    <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
 </manifest>
