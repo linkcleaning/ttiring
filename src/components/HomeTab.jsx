@@ -18,6 +18,7 @@ import DrawMachine from './DrawMachine.jsx';
 import Hexagram from './Hexagram.jsx';
 import { Card, FunNotice, Term, scoreTone } from './ui.jsx';
 import PersonBar from './PersonBar.jsx';
+import NotifyNudge from './NotifyNudge.jsx';
 import { isCapacitor, nativeShareText, shareUrl } from '../lib/nativeBridge.js';
 import { personLabel } from '../lib/people.js';
 
@@ -222,6 +223,8 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
               )}
             </div>
           </section>
+
+          {isToday && isMe && <NotifyNudge toast={toast} />}
 
           <Card title={isToday ? '오늘의 운세 풀이' : '이날의 운세 풀이'}
             right={<span className="text-[12px] text-sub">{reading.grade.label}({reading.grade.hanja})</span>} delay={40}>
