@@ -146,7 +146,7 @@ export default function TaegilCard({ profile, delay = 0 }) {
                 <p className="mt-1.5 text-[13.5px] leading-[1.7] text-sub">{r.purpose.why}</p>
               </div>
               <p className="mt-3 text-[12px] leading-relaxed text-faint">
-                옛 책마다 날짜별로 ‘무엇에 좋다’는 내용이 조금씩 달라요. 띠링은 여러 책이 함께 말하는
+                옛 책마다 날짜별로 ‘무엇에 좋다’는 내용이 조금씩 달라요. 사주뽑기는 여러 책이 함께 말하는
                 글자 뜻(성=이룸, 개=엶, 수=거둠, 제=덜어냄, 정=정함, 파=깨짐, 폐=닫음)에서만 가져왔고,
                 갈리는 대목은 쓰지 않았습니다.
               </p>

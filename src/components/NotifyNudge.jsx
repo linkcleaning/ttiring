@@ -19,7 +19,7 @@ export default function NotifyNudge({ toast }) {
   const turnOn = async () => {
     if (busy) return;
     if (!inNativeApp() && notifyBlockedReason() === 'ios-not-installed') {
-      setTip('아이폰은 공유 버튼 → "홈 화면에 추가"로 띠링을 설치한 뒤에 알림을 받을 수 있어요.');
+      setTip('아이폰은 공유 버튼 → "홈 화면에 추가"로 사주뽑기를 설치한 뒤에 알림을 받을 수 있어요.');
       return;
     }
     setBusy(true);
@@ -27,7 +27,7 @@ export default function NotifyNudge({ toast }) {
     const r = await enableNotify(cfg);
     setBusy(false);
     if (r === 'denied' || r === 'unsupported') {
-      setTip('알림이 꺼져 있어요. 휴대폰 설정에서 띠링 알림을 허용하면 받을 수 있어요.');
+      setTip('알림이 꺼져 있어요. 휴대폰 설정에서 사주뽑기 알림을 허용하면 받을 수 있어요.');
       return;
     }
     saveNotify({ ...cfg, on: true });

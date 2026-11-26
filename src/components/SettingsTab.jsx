@@ -219,7 +219,7 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
         <Row label="모든 정보 지우고 처음부터" danger onClick={() => setSheet('reset')} />
       </Group>
 
-      <p className="pt-2 text-center text-[9px] text-faint/60" aria-hidden="true">v16</p>
+      <p className="pt-2 text-center text-[9px] text-faint/60" aria-hidden="true">v17</p>
 
       <Sheet open={!!toDelete} onClose={() => setToDelete(null)} label="사람 삭제">
         {toDelete && (
@@ -244,7 +244,7 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
         <ol className="mt-4 space-y-2 text-[14.5px] leading-[1.7]">
           <li>1. 사파리 아래쪽 <b>공유 버튼</b>(네모에 위 화살표)을 누르세요</li>
           <li>2. <b>홈 화면에 추가</b>를 고르고 <b>추가</b></li>
-          <li>3. 홈 화면에 생긴 <b>띠링</b> 아이콘으로 다시 들어오세요</li>
+          <li>3. 홈 화면에 생긴 <b>사주뽑기</b> 아이콘으로 다시 들어오세요</li>
           <li>4. 설정에서 알림을 켜면 돼요</li>
         </ol>
         <button type="button" onClick={() => setSheet(null)} className="mt-5 w-full rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">알겠어요</button>
@@ -263,7 +263,7 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
       <Sheet open={sheet === 'noNotify'} onClose={() => setSheet(null)} label="알림을 켤 수 없어요">
         <h2 className="text-[19px] font-bold">알림을 켤 수 없어요</h2>
         <p className="mt-2 text-[14.5px] leading-[1.7] text-sub">
-          휴대폰이 이 앱의 알림을 막아 두었어요. 브라우저나 휴대폰 설정에서 띠링의 알림을 허용한 뒤 다시 켜 주세요.
+          휴대폰이 이 앱의 알림을 막아 두었어요. 브라우저나 휴대폰 설정에서 사주뽑기의 알림을 허용한 뒤 다시 켜 주세요.
           아이폰은 홈 화면에 추가한 앱에서만 알림을 받을 수 있어요.
         </p>
         <button type="button" onClick={() => setSheet(null)} className="mt-5 w-full rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">알겠어요</button>
@@ -311,8 +311,8 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
       </Sheet>
 
       <Sheet open={sheet === 'about'} onClose={() => setSheet(null)} label="앱 정보">
-        <h2 className="text-[19px] font-bold">띠링</h2>
-        <p className="mt-1 text-[14px] text-sub">띠링! 오늘 내 띠의 운세가 도착했어요</p>
+        <h2 className="text-[19px] font-bold">사주뽑기</h2>
+        <p className="mt-1 text-[14px] text-sub">내 사주 여덟 글자로 뽑는 오늘의 운세</p>
         <div className="mt-2 space-y-2 text-[14.5px] leading-[1.7] text-sub">
           <p>
             등록한 사람들의 생년월일·이름·고민, 관상 수치는 <b className="text-ink">이 기기 안에만</b> 저장돼요.

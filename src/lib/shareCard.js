@@ -203,7 +203,7 @@ export async function drawCard({ result, reading, name, avatarEl }) {
 
   ctx.fillStyle = '#1C1C21';
   ctx.font = f(38, 800);
-  ctx.fillText('띠링', L + 96, H - 136);
+  ctx.fillText('사주뽑기', L + 96, H - 136);
   ctx.fillStyle = '#9A9AA5';
   ctx.font = f(27);
   ctx.fillText('내 띠가 알려 주는 오늘의 운세 · 재미로 보는 운세예요', L + 96, H - 98);

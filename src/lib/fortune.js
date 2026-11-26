@@ -482,5 +482,5 @@ export function buildReading(r, concerns = []) {
 export function shareText(r, reading) {
   const label = { 재물: '금전', 애정: '연애', 건강: '건강', 사업: '커리어' };
   const cats = reading.items.map((i) => `${label[i.key]} ${i.score}`).join(', ');
-  return `띠링! ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}`;
+  return `띠링! [사주뽑기] ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}`;
 }

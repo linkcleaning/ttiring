@@ -211,8 +211,8 @@ export default function Onboarding({ initial, onDone, onCancel, soundOn, mode = 
             ))}
           </div>
           <img src="/icons/icon-192.png" alt="" width="84" height="84" className="mt-9 h-[84px] w-[84px] rounded-[24px] shadow-[0_8px_24px_rgba(150,90,200,.25)]" />
-          <h1 className="mt-4 text-[46px] font-extrabold leading-none tracking-[-0.05em]">띠링</h1>
-          <p className="mt-3 text-[16px] text-sub">띠링! 오늘 내 띠의 운세가 도착했어요</p>
+          <h1 className="mt-4 text-[46px] font-extrabold leading-none tracking-[-0.05em]">사주뽑기</h1>
+          <p className="mt-3 text-[16px] text-sub">내 사주 여덟 글자로 뽑는 오늘의 운세</p>
         </div>
         <div className="no-scrollbar -mb-2 flex gap-2 overflow-x-auto px-4 pb-2">
           {QUESTIONS.map((q) => (

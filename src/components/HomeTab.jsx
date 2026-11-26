@@ -136,7 +136,7 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
     const text = shareText(r, reading);
     try {
       if (isCapacitor()) { await nativeShareText(text); return; }
-      if (navigator.share) { await navigator.share({ title: '띠링', text, url: shareUrl() }); return; }
+      if (navigator.share) { await navigator.share({ title: '사주뽑기', text, url: shareUrl() }); return; }
       await navigator.clipboard.writeText(`${text}\n${shareUrl()}`);
       toast('운세를 복사했어요. 카톡에 붙여넣어 보내세요');
     } catch (e) {

@@ -145,13 +145,13 @@ export async function nativeShareImage(blob, fileName, text) {
     fr.readAsDataURL(blob);
   });
   const saved = await Filesystem.writeFile({ path: fileName, data, directory: Directory.Cache });
-  await Share.share({ title: '띠링', text, files: [saved.uri] });
+  await Share.share({ title: '사주뽑기', text, files: [saved.uri] });
 }
 
 /** 글 공유 (앱 안) */
 export async function nativeShareText(text) {
   const { Share } = await import('@capacitor/share');
-  await Share.share({ title: '띠링', text, url: PUBLIC_URL });
+  await Share.share({ title: '사주뽑기', text, url: PUBLIC_URL });
 }
 
 /**
