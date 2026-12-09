@@ -125,7 +125,7 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
     setSaving(true);
     const out = await shareCard(
       { result: r, reading, name, avatarEl: avatarRef.current?.querySelector('svg') },
-      shareText(r, reading),
+      shareText(r, reading, shareUrl()),
     );
     setSaving(false);
     if (out === 'saved') toast('운세 카드를 저장했어요');
@@ -133,11 +133,12 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
   };
 
   const share = async () => {
-    const text = shareText(r, reading);
+    // 주소는 문구 안에 넣습니다. url 항목은 카톡 등에서 통째로 버려지는 일이 있어요.
+    const text = shareText(r, reading, shareUrl());
     try {
       if (isCapacitor()) { await nativeShareText(text); return; }
-      if (navigator.share) { await navigator.share({ title: '사주뽑기', text, url: shareUrl() }); return; }
-      await navigator.clipboard.writeText(`${text}\n${shareUrl()}`);
+      if (navigator.share) { await navigator.share({ title: '사주뽑기', text }); return; }
+      await navigator.clipboard.writeText(text);
       toast('운세를 복사했어요. 카톡에 붙여넣어 보내세요');
     } catch (e) {
       if (e?.name !== 'AbortError') toast('보내지 못했어요. 다시 시도해 주세요');

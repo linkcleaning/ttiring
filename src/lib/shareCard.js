@@ -2,6 +2,9 @@
 const W = 1080;
 const H = 1440;
 
+/** 카드 꼬리말에 찍는 주소 (주소창에 그대로 쳐 넣을 수 있게 http는 뺍니다) */
+const SHARE_HOST = 'ttiring.han0829.workers.dev';
+
 const CAT = [
   { key: '사업', label: '커리어운', color: '#2F4FB5' },
   { key: '재물', label: '금전운', color: '#C98A12' },
@@ -204,9 +207,14 @@ export async function drawCard({ result, reading, name, avatarEl }) {
   ctx.fillStyle = '#1C1C21';
   ctx.font = f(38, 800);
   ctx.fillText('사주뽑기', L + 96, H - 136);
+  // 카드만 떠돌아다녀도 찾아올 수 있게 주소를 박아 둡니다.
+  // (이미지는 글과 떨어져서 공유되는 일이 많아요)
   ctx.fillStyle = '#9A9AA5';
   ctx.font = f(27);
-  ctx.fillText('내 띠가 알려 주는 오늘의 운세 · 재미로 보는 운세예요', L + 96, H - 98);
+  ctx.fillText('재미로 보는 운세예요', L + 96, H - 98);
+  ctx.fillStyle = '#6B6B75';
+  ctx.font = f(26, 600);
+  ctx.fillText(SHARE_HOST, L + 96, H - 58);
 
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 }

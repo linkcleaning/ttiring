@@ -479,8 +479,10 @@ export function buildReading(r, concerns = []) {
   };
 }
 
-export function shareText(r, reading) {
+export function shareText(r, reading, url) {
   const label = { 재물: '금전', 애정: '연애', 건강: '건강', 사업: '커리어' };
   const cats = reading.items.map((i) => `${label[i.key]} ${i.score}`).join(', ');
-  return `띠링! [사주뽑기] ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}`;
+  // 주소가 없으면 받은 사람이 앱으로 올 길이 없어요. 카드 이미지로 보낼 때도 꼭 같이 갑니다.
+  const tail = url ? `\n\n내 운세도 뽑아보기 👉 ${url}` : '';
+  return `띠링! [사주뽑기] ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}${tail}`;
 }
