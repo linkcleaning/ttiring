@@ -17,7 +17,7 @@
   },
   // 푸시 서버가 연락처로 쓰는 값 (공개돼도 되는 정보예요)
   "vars": {
-    "VAPID_SUBJECT": "https://ttiring.han0829.workers.dev"
+    "VAPID_SUBJECT": "https://saju.linkclean.co.kr"
   },
   // 알림 구독 보관함 (Workers KV: ttiring-subs)
   "kv_namespaces": [

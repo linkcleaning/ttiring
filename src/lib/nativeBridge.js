@@ -10,7 +10,7 @@
 import { Capacitor } from '@capacitor/core';
 
 /** 앱 안에서 공유할 때 붙이는 주소 (앱 안 주소는 capacitor://localhost 라서 남이 못 열어요) */
-export const PUBLIC_URL = 'https://ttiring.han0829.workers.dev';
+export const PUBLIC_URL = 'https://saju.linkclean.co.kr';
 export const shareUrl = () => (isCapacitor() ? PUBLIC_URL : location.origin);
 
 export const isCapacitor = () => {

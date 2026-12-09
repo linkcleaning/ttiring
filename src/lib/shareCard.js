@@ -3,7 +3,7 @@ const W = 1080;
 const H = 1440;
 
 /** 카드 꼬리말에 찍는 주소 (주소창에 그대로 쳐 넣을 수 있게 http는 뺍니다) */
-const SHARE_HOST = 'ttiring.han0829.workers.dev';
+const SHARE_HOST = 'saju.linkclean.co.kr';
 
 const CAT = [
   { key: '사업', label: '커리어운', color: '#2F4FB5' },
