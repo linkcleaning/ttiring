@@ -11,6 +11,7 @@ import { EVENT_INFO, buildReading, shareText } from '../lib/fortune.js';
 import GunghapCard from './GunghapCard.jsx';
 import TaegilCard from './TaegilCard.jsx';
 import SinnyeonCard from './SinnyeonCard.jsx';
+import GwiinCard from './GwiinCard.jsx';
 import { shareCard } from '../lib/shareCard.js';
 import { unlockAudio } from '../lib/sound.js';
 import ZodiacAvatar, { moodOf } from './ZodiacAvatar.jsx';
@@ -284,6 +285,8 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
           )}
 
           {items.map((it, i) => <CategoryCard key={it.key} item={it} delay={140 + i * 60} />)}
+
+          <GwiinCard dayStem={r?.pillars?.day?.stem} date={date} delay={360} />
 
           <GunghapCard people={people} activeId={activeId} profile={profile} date={date}
             onAddPerson={onAddPerson} delay={370} />

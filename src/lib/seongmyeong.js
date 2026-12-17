@@ -125,7 +125,7 @@ export function yinYang(letters) {
   const yin = marks.length - yang;
   const allSame = marks.length > 1 && (yang === 0 || yin === 0);
   const text = allSame
-    ? `획수가 모두 ${yang ? '홀수(양)' : '짝수(음)'}로 한쪽에 몰렸어요. 성명학에서는 음양이 섞인 쪽을 좋게 보는데, 한쪽으로 모이면 성향이 뚜렷해지는 대신 완급 조절이 숙제가 돼요.`
+    ? `획수가 모두 ${yang ? '홀수(양)' : '짝수(음)'}으로 한쪽에 몰렸어요. 성명학에서는 음양이 섞인 쪽을 좋게 보는데, 한쪽으로 모이면 성향이 뚜렷해지는 대신 완급 조절이 숙제가 돼요.`
     : `양(홀수) ${yang}자, 음(짝수) ${yin}자로 섞였어요. 음양이 갈마드는 배열이라 나아갈 때와 물러설 때의 균형이 잡힌 이름으로 봅니다.`;
   return { marks, yang, yin, balanced: !allSame, text };
 }
