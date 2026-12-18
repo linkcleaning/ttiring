@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PUBLIC_URL, inNativeApp, isCapacitor, onNativeMessage } from '../lib/nativeBridge.js';
 
 /** 바깥 주소 열기 (앱 안에서는 인앱 브라우저로) */
@@ -17,6 +17,7 @@ import ZodiacAvatar from './ZodiacAvatar.jsx';
 import { FunNotice, Sheet } from './ui.jsx';
 import { clearAllFaces, countFaces } from '../lib/faceStore.js';
 import { disableNotify, enableNotify, isIOS, isStandalone, loadNotify, notifyBlockedReason, notifyPermission, registerPeriodicSync, saveNotify, showNotification, syncConfigToSW } from '../lib/notify.js';
+import { applyBackup, backupWhen, exportBackup, readBackupFile } from '../lib/backup.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const GROUPS = [
@@ -61,6 +62,36 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
   const [toDelete, setToDelete] = useState(null);
   const [notify, setNotify] = useState(loadNotify);
   const [perm, setPerm] = useState(notifyPermission);
+  // 백업·복원
+  const fileRef = useRef(null);
+  const [saved, setSaved] = useState(null); // 내보내기 결과 안내
+  const [found, setFound] = useState(null); // 고른 백업 파일 { pack, counts } 또는 { error }
+  const [done, setDone] = useState(0); // 되살린 항목 수
+
+  const doExport = async () => {
+    try {
+      const r = await exportBackup();
+      setSaved(r.how);
+    } catch {
+      setSaved('fail');
+    }
+  };
+
+  const onPickFile = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // 같은 파일을 다시 골라도 반응하게
+    if (!file) return;
+    const r = await readBackupFile(file);
+    setFound(r.ok ? { pack: r.pack, counts: r.counts } : { error: r.reason });
+    setSheet('restore');
+  };
+
+  const doRestore = () => {
+    if (!found?.pack) return;
+    const n = applyBackup(found.pack);
+    setDone(n);
+    setSheet('restored');
+  };
   // 아이폰/안드로이드 앱 안에서는 웹 알림 권한이 'granted'가 되지 않아요.
   // 껍데기 앱이 보내 주는 답으로 판단합니다.
   const native = inNativeApp();
@@ -204,6 +235,16 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
         <Toggle label="진동" on={settings.vibrate} onChange={(v) => setSettings({ ...settings, vibrate: v })} />
         <Toggle label="큰 글씨" on={settings.bigText} onChange={(v) => setSettings({ ...settings, bigText: v })} />
       </Group>
+
+      <Group title="기록 지키기">
+        <Row label="기록 백업하기" value="파일로 저장" onClick={() => { setSaved(null); setSheet('backup'); }} />
+        <Row label="백업 불러오기" onClick={() => fileRef.current?.click()} />
+      </Group>
+      <p className="mt-1.5 px-2 text-[12.5px] leading-[1.6] text-faint">
+        등록한 사람과 관상 기록은 이 기기 안에만 있어요. 앱을 지우거나 폰을 바꾸면 사라지니,
+        가끔 백업 파일을 저장해 두면 그대로 되살릴 수 있어요.
+      </p>
+      <input ref={fileRef} type="file" accept="application/json,.json" onChange={onPickFile} className="hidden" />
 
       <Group title="지원">
         <Row label="사주 기초 용어 보기" onClick={() => setSheet('terms')} />
@@ -350,6 +391,63 @@ export default function SettingsTab({ profile, settings, setSettings, onEdit, on
           <button type="button" onClick={() => setSheet(null)} className="rounded-2xl bg-bg py-4 text-[16px] font-semibold">취소</button>
           <button type="button" onClick={onReset} className="rounded-2xl bg-[#E0455A] py-4 text-[16px] font-semibold text-white">지우기</button>
         </div>
+      </Sheet>
+
+      <Sheet open={sheet === 'backup'} onClose={() => setSheet(null)} label="기록 백업하기">
+        <h2 className="text-[19px] font-bold">기록을 파일로 저장해요</h2>
+        <p className="mt-2 text-[14.5px] leading-[1.7] text-sub">
+          등록한 사람 {people.length}명과 관상 기록 {faceCount}건, 설정이 파일 하나에 담겨요.{' '}
+          <b className="text-ink">서버로 보내지 않아요</b> — 파일은 직접 고른 곳에만 저장돼요.
+        </p>
+        <p className="mt-2 text-[13.5px] leading-[1.6] text-faint">
+          {isCapacitor()
+            ? '공유 창이 열리면 "파일에 저장"을 고르면 아이클라우드에 안전하게 남아요. 나중에 폰을 바꿔도 그대로 불러올 수 있어요.'
+            : '파일이 다운로드 폴더에 저장돼요. 잃어버리지 않게 메일이나 클라우드에 한 번 올려 두시면 좋아요.'}
+        </p>
+        {saved && (
+          <p className={`mt-3 rounded-2xl px-4 py-3 text-[14px] leading-[1.6] ${saved === 'fail' ? 'bg-[#FDEDEF] text-[#B2283C]' : 'bg-bg text-ink'}`}>
+            {saved === 'fail' ? '저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+              : saved === 'share' ? '공유 창에서 저장할 곳을 골라 주세요.'
+                : '백업 파일을 내려받았어요.'}
+          </p>
+        )}
+        <button type="button" onClick={doExport}
+          className="mt-5 w-full rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">백업 파일 만들기</button>
+      </Sheet>
+
+      <Sheet open={sheet === 'restore'} onClose={() => setSheet(null)} label="백업 불러오기">
+        {found?.error ? (
+          <>
+            <h2 className="text-[19px] font-bold">불러올 수 없어요</h2>
+            <p className="mt-2 text-[14.5px] leading-[1.7] text-sub">{found.error}</p>
+            <button type="button" onClick={() => setSheet(null)}
+              className="mt-5 w-full rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">알겠어요</button>
+          </>
+        ) : (
+          <>
+            <h2 className="text-[19px] font-bold">이 백업을 되살릴까요?</h2>
+            <p className="mt-2 text-[14.5px] leading-[1.7] text-sub">
+              {backupWhen(found?.pack || {}) && <>{backupWhen(found.pack)}에 저장한 백업이에요.<br /></>}
+              사람 {found?.counts?.people ?? 0}명, 관상 기록 {found?.counts?.faces ?? 0}건이 들어 있어요.
+            </p>
+            <p className="mt-2 text-[13.5px] leading-[1.6] text-faint">
+              지금 이 기기에 있는 같은 항목은 백업 내용으로 바뀌어요. 알림 설정은 이 기기 것을 그대로 씁니다.
+            </p>
+            <div className="mt-5 grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => setSheet(null)} className="rounded-2xl bg-bg py-4 text-[16px] font-semibold">취소</button>
+              <button type="button" onClick={doRestore} className="rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">되살리기</button>
+            </div>
+          </>
+        )}
+      </Sheet>
+
+      <Sheet open={sheet === 'restored'} onClose={() => window.location.reload()} label="복원 완료">
+        <h2 className="text-[19px] font-bold">되살렸어요</h2>
+        <p className="mt-2 text-[14.5px] leading-[1.7] text-sub">
+          {done}개 항목을 돌려놨어요. 화면을 새로 열면 바로 보여요.
+        </p>
+        <button type="button" onClick={() => window.location.reload()}
+          className="mt-5 w-full rounded-2xl bg-ink py-4 text-[16px] font-semibold text-white">새로 열기</button>
       </Sheet>
     </div>
   );
