@@ -1,9 +1,11 @@
 // ─────────────────────────────────────────────────────────────
 //  사주 · 당사주 · 주역(매화역수) 계산 엔진
-//  외부 라이브러리 없이 동작 (음력 변환은 브라우저 내장 한국 음력 'dangi' 달력 사용)
+//  외부 라이브러리 없이 동작
+//  (음력은 1900~2069년은 내장표, 그 밖은 브라우저 한국 음력 'dangi' 달력)
 // ─────────────────────────────────────────────────────────────
 
 import { CITIES, birthMoment, branchOfSolarMinutes, ipchun, jeolAround, monthBranchAt } from './astro.js';
+import { LUNAR_FROM, LUNAR_TO, tableLunarToSolar, tableSolarToLunar } from './lunarTable.js';
 
 export const STEMS = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛', '壬', '癸'];
 export const STEMS_KO = ['갑', '을', '병', '정', '무', '기', '경', '신', '임', '계'];
@@ -50,8 +52,15 @@ function getLunarFmt() {
   throw new Error('이 브라우저에서는 음력 변환이 안 돼요. 양력으로 입력해 주세요.');
 }
 
-/** 양력 → 음력 {year, month, day, leap} */
+/**
+ * 양력 → 음력 {year, month, day, leap}
+ * 1900~2069년은 앱이 들고 다니는 한국 음력표를 씁니다.
+ * (브라우저 달력은 한국 음력이 없으면 중국 음력으로 넘어가는데,
+ *  두 음력은 3.69퍼센트의 날이 달라서 손 없는 날이 틀릴 수 있었어요)
+ */
 export function solarToLunar(y, m, d) {
+  const fromTable = tableSolarToLunar(y, m, d);
+  if (fromTable) return fromTable;
   const parts = getLunarFmt().formatToParts(new Date(Date.UTC(y, m - 1, d, 12)));
   const get = (t) => parts.find((p) => p.type === t)?.value ?? '';
   const monthRaw = get('month');
@@ -66,6 +75,7 @@ export function solarToLunar(y, m, d) {
 /** 음력 → 양력 {year, month, day}. 존재하지 않는 날짜면 null */
 const l2sCache = new Map();
 export function lunarToSolar(ly, lm, ld, leap = false) {
+  if (ly >= LUNAR_FROM && ly <= LUNAR_TO) return tableLunarToSolar(ly, lm, ld, leap);
   const key = `${ly}-${lm}-${ld}-${leap}`;
   if (!l2sCache.has(key)) l2sCache.set(key, lunarToSolarRaw(ly, lm, ld, leap));
   return l2sCache.get(key);
@@ -384,7 +394,9 @@ export function computeFortune(input, today = new Date()) {
   const selfEl = STEM_EL[pillars.day.stem];
 
   // 1) 명리
-  const day = evaluateDay(pillars, an, todayPillars);
+  // 10년 바탕이 되는 대운 (성별을 알아야 방향이 정해져요)
+  const curDaewoon = currentDaewoon(natal, input.gender, today);
+  const day = evaluateDay(pillars, an, todayPillars, curDaewoon);
   const myeong = clamp(60 + day.raw, 8, 99);
 
   // 2) 당사주
@@ -411,7 +423,7 @@ export function computeFortune(input, today = new Date()) {
     input, solar, lunar, hour, pillars, natal,
     today: { y: ty, m: tm, d: td, stem: todayStem, branch: todayBranch, pillars: todayPillars, lunar: todayLunar },
     zodiac, rel, god, selfEl,
-    analysis: an, basis: day.notes, stage: day.stage, rels: day.rels,
+    analysis: an, basis: day.notes, stage: day.stage, rels: day.rels, daewoon: curDaewoon,
     star, birthStar, iching,
     scores: { myeong, dang, juyeok, total },
     categories,
@@ -479,8 +491,18 @@ export function elementCount(pillars) {
 }
 
 /** 대운: 성별·연간 음양으로 순행/역행, 출생~절입까지 날수 ÷ 3 = 대운수 (절입은 실제 시각) */
+const dwCache = new Map();
 export function daewoon(natal, gender) {
   if (gender !== 'M' && gender !== 'F') return null;
+  // 같은 사람은 몇 번을 물어도 같은 답이라 한 번만 계산해요
+  // (이달의 좋은 날은 한 달치를 한꺼번에 돌리거든요)
+  const ck = `${natal.moment}-${gender}`;
+  if (dwCache.has(ck)) return dwCache.get(ck);
+  const out = daewoonRaw(natal, gender);
+  dwCache.set(ck, out);
+  return out;
+}
+function daewoonRaw(natal, gender) {
   const { pillars, moment } = natal;
   const yangYear = pillars.year.stem % 2 === 0;
   const forward = (yangYear && gender === 'M') || (!yangYear && gender === 'F');
@@ -500,12 +522,26 @@ export function daewoon(natal, gender) {
   };
 }
 
-/** 시각(HH:MM) → 시진 지지 (한국 30분 보정) */
-export function hourToBranch(hhmm) {
-  if (!hhmm) return null;
-  const [h, mi] = hhmm.split(':').map(Number);
-  const mins = mod(h * 60 + mi - (23 * 60 + 30), 1440);
-  return Math.floor(mins / 120);
+/**
+ * 지금 어느 대운에 들어 있는지. 성별을 모르면 null.
+ * 나이는 만세력 화면과 같은 세는나이를 씁니다 (두 화면이 다른 대운을 가리키면 안 되니까요).
+ */
+export function currentDaewoon(natal, gender, today = new Date()) {
+  const dw = daewoon(natal, gender);
+  if (!dw) return null;
+  const age = today.getFullYear() - natal.solar.year + 1;
+  const cur = [...dw.list].reverse().find((d) => d.age <= age);
+  if (!cur) {
+    // 첫 대운이 오기 전 — 옛 책은 이 동안을 월주가 맡는 기간으로 봐요
+    return {
+      before: true, age, from: 1, to: dw.start, forward: dw.forward,
+      stem: natal.pillars.month.stem, branch: natal.pillars.month.branch,
+    };
+  }
+  return {
+    before: false, age, from: cur.age, to: cur.age + 10, forward: dw.forward,
+    stem: cur.stem, branch: cur.branch,
+  };
 }
 
 /** 만세력 한 번에 계산 */
@@ -545,6 +581,13 @@ export function manseryeok(input) {
 export const GOD_OF = (selfEl, el) => ['비겁', '식상', '재성', '관성', '인성'][mod(el - selfEl, 5)];
 const mainEl = (branch) => STEM_EL[HIDDEN_STEMS[branch].at(-1)];
 
+// 월지가 가진 계절의 온도 (자 축 인 묘 진 사 오 미 신 유 술 해)
+const MONTH_HEAT = [-3, -2.4, -1, 0.2, 1.2, 2.2, 3, 2.6, 1.2, 0, -1, -2.2];
+// 글자 하나가 보태는 온도 (목 화 토 금 수) — 불은 덥히고 물은 식혀요
+const EL_HEAT = [0.25, 0.6, 0, -0.25, -0.6];
+// 이만큼 치우쳐야 조후를 따집니다
+const JOHU_EDGE = 1.5;
+
 /** 신강·신약 판단과 오행별 길흉 가중치(fav: -1 기신 ~ +1 용신) */
 export function analyzeChart(pillars) {
   const self = pillars.day.stem;
@@ -570,19 +613,30 @@ export function analyzeChart(pillars) {
     ? { 비겁: -1, 인성: -0.8, 식상: 0.7, 재성: 1, 관성: 0.8 }
     : { 비겁: 0.8, 인성: 1, 식상: -0.5, 재성: -0.8, 관성: -1 };
   const fav = [0, 1, 2, 3, 4].map((el) => base[GOD_OF(se, el)] * intensity);
-  // 조후: 겨울 생은 불, 여름 생은 물이 필요
+  // ── 조후(調候): 사주가 찬지 더운지 맞춰 주기 ────────────────
+  // 계절만 보지 않고 여덟 글자가 머금은 온도까지 더해서 봅니다.
+  // 한겨울에 나도 불이 여럿이면 이미 녹아 있고,
+  // 봄에 나도 물·쇠만 가득하면 차가운 사주예요.
   const mb = pillars.month.branch;
-  let johu = null;
-  if ([11, 0, 1].includes(mb)) { fav[1] += 0.45; fav[4] -= 0.25; johu = 1; }
-  if ([5, 6, 7].includes(mb)) { fav[4] += 0.45; fav[1] -= 0.25; johu = 4; }
   const counts = elementCount(pillars);
+  const warmth = Math.round((MONTH_HEAT[mb]
+    + counts.reduce((sum, c, el) => sum + EL_HEAT[el] * c, 0)) * 100) / 100;
+  let johu = null;
+  let johuLevel = 0;
+  if (Math.abs(warmth) >= JOHU_EDGE) {
+    johuLevel = Math.min(0.5, 0.12 + (Math.abs(warmth) - JOHU_EDGE) * 0.11);
+    johu = warmth < 0 ? 1 : 4;          // 차면 화(火), 더우면 수(水)
+    const other = warmth < 0 ? 4 : 1;
+    fav[johu] += johuLevel;
+    fav[other] -= johuLevel * 0.55;
+  }
   counts.forEach((c, el) => { if (c === 0) fav[el] += 0.1; });
   for (let i = 0; i < 5; i++) fav[i] = Math.max(-1, Math.min(1, Math.round(fav[i] * 100) / 100));
   const order = [0, 1, 2, 3, 4].sort((a, b) => fav[b] - fav[a]);
   const deukryeong = [se, mod(se - 1, 5)].includes(mainEl(mb));
   return {
     ratio: Math.round(ratio * 100) / 100, label, strong, fav, weights: w.map((x) => Math.round(x * 10) / 10),
-    yongsin: order[0], heesin: order[1], gisin: order[4], gusin: order[3], johu, deukryeong,
+    yongsin: order[0], heesin: order[1], gisin: order[4], gusin: order[3], johu, johuLevel, warmth, deukryeong,
   };
 }
 
@@ -598,7 +652,7 @@ const eun = (w) => { const c = w.charCodeAt(w.length - 1); return w + ((c - 0xac
 const favWord = (f) => (f >= 0.5 ? '꼭 필요한 기운(용신)' : f > 0.1 ? '도움이 되는 기운' : f <= -0.5 ? '부담이 되는 기운(기신)' : f < -0.1 ? '조금 부담되는 기운' : '무난한 기운');
 
 /** 그날의 기운이 내 원국에 미치는 영향 (+/-) */
-export function evaluateDay(pillars, an, today) {
+export function evaluateDay(pillars, an, today, dw = null) {
   const { fav } = an;
   const self = pillars.day.stem;
   const t = today.day;
@@ -612,12 +666,23 @@ export function evaluateDay(pillars, an, today) {
   s += vStem + vBranch;
   notes.push({ v: vStem, text: `오늘 천간 ${STEMS_KO[t.stem]}${EL_KO1[se]}(${STEMS[t.stem]}${EL_HJ[se]})${eun(EL_KO1[se]).slice(-1)} 나에게 ${favWord(fav[se])}이에요.` });
   if (be !== se) notes.push({ v: vBranch, text: `오늘 지지 ${BRANCHES_KO[t.branch]}(${BRANCHES[t.branch]})의 ${ELK[be]} 기운은 ${favWord(fav[be])}이에요.` });
-  // 이번 달·올해 흐름 (배경)
-  const vMonth = fav[STEM_EL[today.month.stem]] * 3 + fav[mainEl(today.month.branch)] * 2;
-  const vYear = fav[STEM_EL[today.year.stem]] * 1.5 + fav[mainEl(today.year.branch)] * 1;
-  s += vMonth + vYear;
-  if (Math.abs(vMonth + vYear) >= 2.5) {
-    notes.push({ v: vMonth + vYear, text: `이번 달과 올해 흐름이 나에게 ${vMonth + vYear > 0 ? '우호적이라 바탕이 든든해요' : '빡빡한 편이라 무리하지 않는 게 좋아요'}.` });
+  // 배경이 되는 흐름: 대운(10년) > 세운(1년) > 월운(한 달)
+  // 옛 책은 대운을 원국 다음으로 큰 흐름으로 보고, 세운은 그 절반, 월운·일운은 더 약하게 봐요.
+  // 다만 이 앱은 '오늘'을 보는 앱이라 날마다 바뀌는 일진이 가장 크게 움직이고,
+  // 대운·세운·월운은 그 아래에 깔리는 바탕으로 넣습니다.
+  const vDaewoon = dw ? fav[STEM_EL[dw.stem]] * 4 + fav[mainEl(dw.branch)] * 3.5 : 0;
+  const vYear = fav[STEM_EL[today.year.stem]] * 2.5 + fav[mainEl(today.year.branch)] * 2;
+  const vMonth = fav[STEM_EL[today.month.stem]] * 1.5 + fav[mainEl(today.month.branch)] * 1;
+  s += vDaewoon + vYear + vMonth;
+  if (dw && Math.abs(vDaewoon) >= 2) {
+    const span = dw.before ? `${dw.to}세 전까지` : `${dw.from}~${dw.to - 1}세`;
+    notes.push({
+      v: vDaewoon,
+      text: `지금은 ${STEMS_KO[dw.stem]}${BRANCHES_KO[dw.branch]} 대운(${span})이라, 10년 바탕이 ${vDaewoon > 0 ? '나를 받쳐 주는 쪽이에요' : '나에게 빡빡한 쪽이에요'}.`,
+    });
+  }
+  if (Math.abs(vYear + vMonth) >= 2.5) {
+    notes.push({ v: vYear + vMonth, text: `올해와 이번 달 흐름은 ${vYear + vMonth > 0 ? '우호적이라 거들어 줘요' : '다소 빡빡한 편이에요'}.` });
   }
 
   // 원국 지지와의 관계

@@ -264,8 +264,8 @@ export default function ManseTab({ profile }) {
           {m.analysis.strong
             ? '힘이 넘치는 사주라 힘을 덜어 주고 써 주는 기운이 반가워요.'
             : '힘이 약한 사주라 나를 채워 주고 받쳐 주는 기운이 반가워요.'}
-          {m.analysis.johu === 1 && ' 추운 계절에 태어나 따뜻한 화(火) 기운도 함께 필요해요.'}
-          {m.analysis.johu === 4 && ' 더운 계절에 태어나 시원한 수(水) 기운도 함께 필요해요.'}
+          {m.analysis.johu === 1 && ' 사주가 차가운 쪽이라 따뜻한 화(火) 기운도 함께 필요해요.'}
+          {m.analysis.johu === 4 && ' 사주가 더운 쪽이라 시원한 수(水) 기운도 함께 필요해요.'}
           {' '}그날의 일진에 {EL_NAME[m.analysis.yongsin]} 기운이 들어오면 운세 점수가 올라가요.
         </p>
       </Card>
