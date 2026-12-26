@@ -11,6 +11,7 @@ import { EVENT_INFO, buildReading, shareText } from '../lib/fortune.js';
 import GunghapCard from './GunghapCard.jsx';
 import TaegilCard from './TaegilCard.jsx';
 import SinnyeonCard from './SinnyeonCard.jsx';
+import TtiCard from './TtiCard.jsx';
 import GwiinCard from './GwiinCard.jsx';
 import { shareCard } from '../lib/shareCard.js';
 import { unlockAudio } from '../lib/sound.js';
@@ -202,6 +203,7 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
           </button>
           <p className="mt-2 text-center text-[12px] text-faint">하루에 한 번, 같은 날엔 같은 결과가 나와요. 재미로만 봐 주세요!</p>
         </Card>
+        {!spinning && <TtiCard profile={profile} delay={110} />}
         {!spinning && <SinnyeonCard profile={profile} delay={120} />}
         </div>
       ) : (
@@ -293,6 +295,7 @@ export default function HomeTab({ profile, soundOn, people, activeId, onSelectPe
 
           <TaegilCard profile={profile} delay={385} />
 
+          <TtiCard profile={profile} delay={388} />
           <SinnyeonCard profile={profile} delay={392} />
 
           {faceToday && (
