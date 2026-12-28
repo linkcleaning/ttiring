@@ -37,30 +37,19 @@ const reply = (msg) => { try { window.__ttiringNative?.(msg); } catch { /* 무�
 const DAYS_AHEAD = 14; // 앞으로 2주치를 미리 예약하고, 앱을 열 때마다 다시 채워요
 const BASE_ID = 7000;
 
-/** 날마다 바뀌는 알림 문구 (내 사주 × 그날 일진 총운) */
+/**
+ * 날마다 바뀌는 알림 문구.
+ * 점수는 일부러 담지 않아요 — 알림이 "오늘 72점"이라고 먼저 말해 버리면
+ * 뽑을 이유도, 들어와서 읽을 이유도 없어지거든요. (자세한 건 notifyText.js)
+ */
 async function dailyLines(days) {
   let me = null;
   try {
     const list = JSON.parse(localStorage.getItem('ttiring.people.v1') || '[]');
     me = list.find((p) => p.id === 'me') || list[0] || null;
   } catch { me = null; }
-  if (!me) return days.map(() => '내 띠 캐릭터가 오늘의 운세를 들고 기다리고 있어요.');
-  const { computeFortune } = await import('./saju.js');
-  const { gradeOf } = await import('./fortune.js');
-  return days.map((d) => {
-    try {
-      const r = computeFortune(me, d);
-      const t = r.scores.total;
-      const g = gradeOf(t);
-      const gl = typeof g === 'string' ? g : (g?.label || g?.name || '');
-      const hint = t >= 70 ? '기운이 좋은 날이에요. 미뤄 둔 일을 꺼내 보세요!'
-        : t >= 48 ? '무난한 하루예요. 오늘 피할 것 하나만 확인하고 가요.'
-          : '쉬어 가는 날이에요. 조심할 것부터 살짝 보고 가요.';
-      return `오늘 총운 ${t}점${gl ? ` · ${gl}` : ''}. ${hint}`;
-    } catch {
-      return '내 띠 캐릭터가 오늘의 운세를 들고 기다리고 있어요.';
-    }
-  });
+  const { notifyLines } = await import('./notifyText.js');
+  return notifyLines(me, days);
 }
 
 async function capSchedule(hour, minute) {
@@ -79,20 +68,27 @@ async function capSchedule(hour, minute) {
   await LocalNotifications.schedule({
     notifications: days.map((at, i) => ({
       id: BASE_ID + i,
-      title: '띠링! 오늘의 운세가 도착했어요',
-      body: lines[i],
+      title: lines[i].title,
+      body: lines[i].body,
       schedule: { at },
     })),
   });
   return true;
 }
 
+/**
+ * 예약해 둔 알림을 모두 지웁니다.
+ * 우리 id(7000번대)만 지우면, 예전 판이 다른 번호로 걸어 둔 알림이
+ * 폰에 그대로 남아 아침마다 같이 울려요. 그래서 전부 지웁니다 —
+ * 어차피 바로 다음 줄에서 새로 채워 넣으니까요.
+ */
 async function capCancel() {
   try {
     const { LocalNotifications } = await import('@capacitor/local-notifications');
     const { notifications } = await LocalNotifications.getPending();
-    const mine = notifications.filter((n) => n.id >= BASE_ID && n.id < BASE_ID + 100);
-    if (mine.length) await LocalNotifications.cancel({ notifications: mine.map((n) => ({ id: n.id })) });
+    if (notifications.length) {
+      await LocalNotifications.cancel({ notifications: notifications.map((n) => ({ id: n.id })) });
+    }
   } catch { /* 무시 */ }
 }
 

@@ -158,7 +158,7 @@ export async function disableNotify() {
 }
 
 /** 알림 보내기 (서비스 워커를 통해야 안드로이드에서 안정적으로 떠요) */
-export async function showNotification(body) {
+export async function showNotification(body, title = '오늘의 운세가 도착했어요') {
   if (notifyPermission() !== 'granted') return false;
   const opts = {
     body,
@@ -170,10 +170,10 @@ export async function showNotification(body) {
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     if (reg) {
-      await reg.showNotification('띠링! 오늘의 운세가 도착했어요', opts);
+      await reg.showNotification(title, opts);
       return true;
     }
-    new Notification('띠링! 오늘의 운세가 도착했어요', opts);
+    new Notification(title, opts);
     return true;
   } catch {
     return false;
@@ -181,7 +181,7 @@ export async function showNotification(body) {
 }
 
 /** 푸시가 못 가는 환경을 위한 보조: 앱을 열었을 때 오늘 못 봤으면 그때 띄움 */
-export async function catchUp(body = '내 띠 캐릭터가 오늘 점수를 기다리고 있어요.') {
+export async function catchUp(body = '오늘 뽑기가 기다리고 있어요. 한 번 돌려 볼까요?') {
   const cfg = loadNotify();
   if (inNativeApp()) { nativeRefreshNotify(cfg); return false; } // 앱은 휴대폰이 직접 띄워요
   if (!cfg.on || notifyPermission() !== 'granted') return false;

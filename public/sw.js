@@ -106,8 +106,8 @@ async function maybeNotify() {
   const key = todayKey();
   if (cfg.last === key) return; // 앱에서 이미 띄웠거나 오늘 보낸 적 있으면 건너뜀
   await writeNotify({ ...cfg, last: key });
-  await self.registration.showNotification('띠링! 오늘의 운세가 도착했어요', {
-    body: '내 띠 캐릭터가 오늘 점수를 기다리고 있어요.',
+  await self.registration.showNotification('오늘의 운세가 도착했어요', {
+    body: '오늘 뽑기가 기다리고 있어요. 한 번 돌려 볼까요?',
     icon: '/icons/icon-192.png',
     badge: '/icons/icon-192.png',
     tag: 'ttiring-daily',
@@ -121,8 +121,8 @@ self.addEventListener('push', (event) => {
   event.waitUntil((async () => {
     const cfg = await readNotify();
     await writeNotify({ ...cfg, last: todayKey() }); // 앱이 또 띄우지 않도록
-    await self.registration.showNotification('띠링! 오늘의 운세가 도착했어요', {
-      body: '내 띠 캐릭터가 오늘 점수를 기다리고 있어요.',
+    await self.registration.showNotification('오늘의 운세가 도착했어요', {
+      body: '오늘 뽑기가 기다리고 있어요. 한 번 돌려 볼까요?',
       icon: '/icons/icon-192.png',
       badge: '/icons/icon-192.png',
       tag: 'ttiring-daily',

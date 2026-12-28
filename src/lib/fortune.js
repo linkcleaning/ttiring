@@ -484,5 +484,5 @@ export function shareText(r, reading, url) {
   const cats = reading.items.map((i) => `${label[i.key]} ${i.score}`).join(', ');
   // 주소가 없으면 받은 사람이 앱으로 올 길이 없어요. 카드 이미지로 보낼 때도 꼭 같이 갑니다.
   const tail = url ? `\n\n내 운세도 뽑아보기 👉 ${url}` : '';
-  return `띠링! [사주뽑기] ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}${tail}`;
+  return `🔮 사주뽑기 · ${reading.dateLine} 내 운세\n총운 ${r.scores.total}점 (${reading.grade.label})\n${reading.summary}\n${cats}\n행운의 컬러 ${reading.lucky.color}, 행운의 숫자 ${reading.lucky.number}${tail}`;
 }
