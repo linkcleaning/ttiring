@@ -15,7 +15,7 @@ function DayCell({ day, onPick }) {
   return (
     <button type="button" onClick={() => onPick(day)}
       className={`relative flex aspect-square flex-col items-center justify-center rounded-xl text-[13px] leading-none transition
-        ${day.past ? 'opacity-35' : ''}
+        ${day.past ? 'opacity-55' : ''}
         ${strong ? 'bg-[#E7EFFE] font-bold text-[#2563EB]'
     : weak ? 'bg-[#FDE8E6] text-[#C23B26]' : 'bg-bg text-sub'}
         ${day.isToday ? 'ring-2 ring-ink' : ''}`}>

@@ -2,9 +2,11 @@
 
 /* 밝고 깔끔한 앱 스타일: 연회색 바탕 + 흰 카드 + 먹색 글자, 만세력 패만 오행 색 */
 @theme {
-  --color-bg: #f4f4f6;
+  /* 바탕과 카드가 너무 비슷하면 칸 경계가 안 보여요.
+     바탕을 한 톤 내리고 구분선을 또렷하게 둡니다. */
+  --color-bg: #e9e9ef;
   --color-card: #ffffff;
-  --color-line: #e7e7ec;
+  --color-line: #d5d5de;
   --color-ink: #1c1c21;
   --color-sub: #7d7d88;
   --color-faint: #b3b3bd;
