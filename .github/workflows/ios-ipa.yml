@@ -83,10 +83,14 @@ jobs:
           chmod 600 ~/private_keys/AuthKey_$KEY_ID.p8 ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
           echo "P8_PATH=$HOME/private_keys/AuthKey_$KEY_ID.p8" >> $GITHUB_ENV
 
+      # 묶을 때는 일부러 서명을 하지 않습니다.
+      #
+      # Xcode는 자동 서명으로 묶으려 하면 '개발용' 프로파일을 만들려 드는데,
+      # 개발용은 등록된 아이폰이 한 대라도 있어야 만들어집니다.
+      # 이 계정은 기기를 등록한 적이 없어서 거기서 멈춥니다.
+      # 어차피 앱스토어에 올릴 서명은 다음 단계(export)에서 배포용으로 하니,
+      # 여기서는 서명을 건너뛰고 알맹이만 만듭니다.
       - name: 아이폰 앱 묶기 (archive)
-        env:
-          KEY_ID: ${{ secrets.ASC_KEY_ID }}
-          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           set -o pipefail
           xcodebuild archive \
@@ -95,15 +99,13 @@ jobs:
             -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/App.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$P8_PATH" \
-            -authenticationKeyID "$KEY_ID" \
-            -authenticationKeyIssuerID "$ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             MARKETING_VERSION="$VN" \
             CURRENT_PROJECT_VERSION="$BN" \
-            CODE_SIGN_STYLE=Automatic \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
             || { echo "::error::앱을 묶는 데 실패했습니다. 위 기록을 보세요."; exit 1; }
 
       - name: 올릴 파일로 뽑기 (export)
@@ -120,7 +122,7 @@ jobs:
             -authenticationKeyPath "$P8_PATH" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID" \
-            -quiet || { echo "::error::앱 파일을 뽑는 데 실패했습니다."; exit 1; }
+            || { echo "::error::앱 파일을 뽑는 데 실패했습니다."; exit 1; }
           ls -la "$RUNNER_TEMP/export"
 
       - name: 앱스토어로 보내기
