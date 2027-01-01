@@ -11,3 +11,5 @@
 
 buildNumber=1003
 versionName=1.1.1
+
+# 2027-01-02 첫 자동 빌드
