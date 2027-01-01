@@ -37,6 +37,27 @@ let again = false;
 
 const keep = (k) => !!k && PREFIXES.some((p) => k.startsWith(p)) && !EXCLUDE.includes(k);
 
+/**
+ * 휴대폰 쪽에 물어봤는데 답이 안 오는 경우가 있어요.
+ * (옛 앱처럼 그 기능이 없는 껍데기 안에서 돌 때)
+ * 그럴 때 영영 기다리지 않도록, 정해진 시간이 지나면 포기합니다.
+ */
+const TIMEOUT_MS = 2500;
+function withTimeout(promise, ms = TIMEOUT_MS) {
+  return new Promise((resolve, reject) => {
+    let done = false;
+    const t = setTimeout(() => {
+      if (done) return;
+      done = true;
+      reject(new Error('시간 초과'));
+    }, ms);
+    promise.then(
+      (v) => { if (!done) { done = true; clearTimeout(t); resolve(v); } },
+      (e) => { if (!done) { done = true; clearTimeout(t); reject(e); } },
+    );
+  });
+}
+
 /** 지금 브라우저 저장소에 있는 것을 통째로 모읍니다 */
 function snapshot() {
   const data = {};
@@ -85,14 +106,14 @@ async function mirrorNow() {
   if (writing) { again = true; return; } // 쓰는 중이면 끝나고 한 번 더
   writing = true;
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+    const { Filesystem, Directory, Encoding } = await withTimeout(import('@capacitor/filesystem'));
     const pack = { app: 'ttiring', v: 1, at: new Date().toISOString(), data: snapshot() };
-    await Filesystem.writeFile({
+    await withTimeout(Filesystem.writeFile({
       path: FILE,
       data: JSON.stringify(pack),
       directory: Directory.Data,
       encoding: Encoding.UTF8,
-    });
+    }));
   } catch { /* 못 적어도 앱은 그대로 돌아가야 해요 */ }
   writing = false;
   if (again) { again = false; mirrorNow(); }
@@ -108,10 +129,10 @@ export async function restoreIfEmptied() {
 
   let restored = 0;
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
-    const read = await Filesystem.readFile({
+    const { Filesystem, Directory, Encoding } = await withTimeout(import('@capacitor/filesystem'));
+    const read = await withTimeout(Filesystem.readFile({
       path: FILE, directory: Directory.Data, encoding: Encoding.UTF8,
-    });
+    }));
     const pack = JSON.parse(read.data);
     if (pack?.app === 'ttiring' && pack.data && typeof pack.data === 'object') {
       for (const [k, v] of Object.entries(pack.data)) {
