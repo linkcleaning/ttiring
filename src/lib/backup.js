@@ -12,6 +12,7 @@
 //  서버에 올리지 않아요 — 파일은 쓰는 사람 폰·클라우드에만 남습니다.
 // ─────────────────────────────────────────────────────────────
 import { isCapacitor } from './nativeBridge.js';
+import { setItem } from './safeStore.js';
 
 /** 백업에 담는 키 앞글자 */
 const PREFIXES = ['ttiring.', 'paljja.'];
@@ -138,7 +139,7 @@ export function applyBackup(pack) {
     if (!PREFIXES.some((p) => k.startsWith(p))) return; // 엉뚱한 키는 무시
     if (EXCLUDE.includes(k)) return;
     if (typeof v !== 'string') return;
-    try { localStorage.setItem(k, v); n += 1; } catch { /* 저장 불가 */ }
+    try { setItem(k, v); n += 1; } catch { /* 저장 불가 */ }
   });
   return n;
 }

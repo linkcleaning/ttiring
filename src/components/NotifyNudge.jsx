@@ -2,12 +2,13 @@ import { useState } from 'react';
 import { Bell, X } from 'lucide-react';
 import { enableNotify, loadNotify, notifyBlockedReason, registerPeriodicSync, saveNotify, syncConfigToSW } from '../lib/notify.js';
 import { inNativeApp } from '../lib/nativeBridge.js';
+import { getItem, setItem } from '../lib/safeStore.js';
 
 // 첫 운세를 본 뒤 한 번만 "내일 아침에도 알려 드릴까요?" 묻는 카드.
 // 알림이 이미 켜져 있거나, '괜찮아요'를 눌렀으면 다시 나오지 않아요.
 const SEEN = 'ttiring.nudge.notify';
-const seen = () => { try { return localStorage.getItem(SEEN) === '1'; } catch { return true; } };
-const markSeen = () => { try { localStorage.setItem(SEEN, '1'); } catch { /* 저장 불가 */ } };
+const seen = () => getItem(SEEN) === '1';
+const markSeen = () => setItem(SEEN, '1');
 
 export default function NotifyNudge({ toast }) {
   const [show, setShow] = useState(() => !seen() && !loadNotify().on);

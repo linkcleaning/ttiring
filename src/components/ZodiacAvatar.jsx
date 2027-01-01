@@ -12,7 +12,6 @@ const Mood = createContext(3);
 
 /** 점수 → 표정 단계 */
 export const moodOf = (score) => (score >= 80 ? 5 : score >= 68 ? 4 : score >= 55 ? 3 : score >= 45 ? 2 : 1);
-export const MOOD_LABEL = ['', '조심', '그럭저럭', '무난', '좋음', '최고'];
 
 function Eyes({ y = 57, gap = 10 }) {
   const mood = useContext(Mood);

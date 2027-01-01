@@ -46,11 +46,3 @@ export const josaPair = (word, pair) => {
   const [a, b] = String(pair).split('/');
   return `${word}${josa(word, a, b)}`;
 };
-
-/** 'ㄹ' 받침은 '로'를 쓰는 예외까지 보는 버전 (예: 서울로) */
-export const euroStrict = (w) => {
-  const ch = lastHangul(w);
-  if (ch === null) return `${w}으로`;
-  const jong = (ch.charCodeAt(0) - 0xac00) % 28;
-  return `${w}${jong === 0 || jong === 8 ? '로' : '으로'}`;
-};

@@ -1,4 +1,5 @@
 import { inNativeApp, nativeDisableNotify, nativeEnableNotify, nativeRefreshNotify } from './nativeBridge.js';
+import { getItem, setItem } from './safeStore.js';
 // ─────────────────────────────────────────────────────────────
 //  매일 아침 알림
 //
@@ -14,14 +15,14 @@ const LAST = 'ttiring.notify.last';
 
 const read = (k, fb) => {
   try {
-    const v = localStorage.getItem(k);
+    const v = getItem(k);
     return v ? JSON.parse(v) : fb;
   } catch {
     return fb;
   }
 };
 const write = (k, v) => {
-  try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 */ }
+  try { setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 */ }
 };
 
 export const DEFAULT_NOTIFY = { on: false, hour: 8, minute: 0 };
@@ -240,4 +241,3 @@ export async function registerPeriodicSync() {
   }
 }
 
-export const markNotifiedToday = () => write(LAST, todayKey());

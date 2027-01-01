@@ -98,8 +98,3 @@ export function tableLunarToSolar(ly, lm, ld, leap = false) {
   const dt = new Date(t * DAY);
   return { year: dt.getUTCFullYear(), month: dt.getUTCMonth() + 1, day: dt.getUTCDate() };
 }
-
-/** 그해에 윤달이 몇 월인지 (없으면 0) */
-export function leapMonthOf(ly) {
-  return yearInfo(ly)?.leap ?? 0;
-}

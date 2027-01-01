@@ -112,18 +112,6 @@ export const nativeDisableNotify = () => {
   return send('notify:disable');
 };
 
-/** 껍데기 앱에 알림 권한을 물어봐 달라고 부탁 */
-export const nativeAskPermission = () => {
-  if (isCapacitor()) {
-    import('@capacitor/local-notifications')
-      .then(({ LocalNotifications }) => LocalNotifications.requestPermissions())
-      .then((p) => reply({ type: 'notify:permission', ok: p.display === 'granted' }))
-      .catch(() => reply({ type: 'notify:permission', ok: false }));
-    return true;
-  }
-  return send('notify:permission');
-};
-
 /** 앱을 열 때마다 앞으로 2주치 알림을 다시 채워요 (문구도 그날 운세로 새로) */
 export async function nativeRefreshNotify(cfg) {
   if (!isCapacitor() || !cfg?.on) return;

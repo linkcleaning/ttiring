@@ -270,12 +270,6 @@ export function zodiacYearAll(year) {
     .sort((a, b) => b.score - a.score || a.zodiac - b.zodiac);
 }
 
-/** 생년으로 띠 구하기 — 입춘 전은 전해 띠 */
-export function zodiacOf(profileOrYear, natalBranch = null) {
-  if (natalBranch !== null) return natalBranch;
-  return mod(profileOrYear - 4, 12);
-}
-
 // ── 이벤트 기간 ───────────────────────────────────────────────
 // 신년운세는 설 무렵에만 보는 거라, 12월 1일에 열고
 // 정월대보름(음력 1월 15일)이 지나면 저절로 닫혀요.

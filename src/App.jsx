@@ -12,21 +12,22 @@ import { migrateProfile, personLabel, personYear } from './lib/people.js';
 import { setVibrate } from './lib/sound.js';
 import { catchUp, refreshSubscription, registerPeriodicSync, syncConfigToSW } from './lib/notify.js';
 import { clearAllFaces, clearFace } from './lib/faceStore.js';
+import { getItem, removeItem, setItem } from './lib/safeStore.js';
 
 const KEYS = { people: 'ttiring.people.v1', active: 'ttiring.active', profile: 'paljja.profile.v2', settings: 'paljja.settings', drawn: 'paljja.drawn' };
 const load = (k, fallback) => {
   try {
-    const v = localStorage.getItem(k);
+    const v = getItem(k);
     return v ? JSON.parse(v) : fallback;
   } catch {
     return fallback;
   }
 };
 const save = (k, v) => {
-  try {
-    if (v === null) localStorage.removeItem(k);
-    else localStorage.setItem(k, JSON.stringify(v));
-  } catch { /* 저장 불가 환경 */ }
+  if (v === null) removeItem(k);
+  else {
+    try { setItem(k, JSON.stringify(v)); } catch { /* 저장 불가 환경 */ }
+  }
 };
 
 const TABS = [

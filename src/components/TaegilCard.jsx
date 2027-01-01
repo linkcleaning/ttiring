@@ -30,7 +30,7 @@ export default function TaegilCard({ profile, delay = 0 }) {
   const now = new Date();
   const [offset, setOffset] = useState(0); // 0 = 이번 달
   const [purposeKey, setPurposeKey] = useState(() => {
-    try { return localStorage.getItem(KEY) || '계약'; } catch { return '계약'; }
+    return getItem(KEY) || '계약';
   });
   const [picked, setPicked] = useState(null);
 
@@ -45,7 +45,7 @@ export default function TaegilCard({ profile, delay = 0 }) {
 
   const choose = (k) => {
     setPurposeKey(k);
-    try { localStorage.setItem(KEY, k); } catch { /* 저장 불가 */ }
+    setItem(KEY, k);
   };
 
   if (!r) return null;
