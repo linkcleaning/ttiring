@@ -3,6 +3,7 @@ import { CalendarCheck, ChevronLeft, ChevronRight } from 'lucide-react';
 import { PURPOSES, explainDay, monthPicks } from '../lib/taegil.js';
 import { Card, Sheet, scoreTone } from './ui.jsx';
 import { eul } from '../lib/josa.js';
+import { getItem, setItem } from '../lib/safeStore.js';
 
 const W = ['일', '월', '화', '수', '목', '금', '토'];
 const KEY = 'ttiring.taegil.purpose';
