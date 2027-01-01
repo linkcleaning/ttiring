@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { featuredYear, newYearFortune } from '../lib/sinnyeon.js';
+import { ipchun } from '../lib/astro.js';
 import { Card, Term, scoreTone } from './ui.jsx';
 
 /** 신년운세: 총운 · 분야별 · 열두 달 흐름 */
@@ -19,10 +20,22 @@ export default function SinnyeonCard({ profile, delay = 0 }) {
   const sel = r.months.find((x) => x.m === pick) || null;
   const bestSet = new Set(r.best.map((x) => x.m));
   const worstSet = new Set(r.worst.map((x) => x.m));
+  // 사주에서 해가 바뀌는 건 1월 1일이 아니라 입춘이에요.
+  // 그래서 1월에는 '올해 운세'와 '오늘의 운세'가 서로 다른 해를 보고 돌아갑니다.
+  // 모르면 틀린 걸로 보이니, 그 사이에만 한 줄 적어 둬요.
+  const ipchunAt = useMemo(() => { try { return ipchun(year); } catch { return null; } }, [year]);
+  const beforeIpchun = ipchunAt !== null && Date.now() < ipchunAt;
+  const ipchunDay = ipchunAt === null ? null : new Date(ipchunAt + 9 * 3600000);
 
   return (
     <Card title={`${year} 신년운세`} delay={delay}
       right={<span className="text-[12px] text-sub">{r.yearName} · {r.animal}의 해</span>}>
+      {beforeIpchun && ipchunDay && (
+        <p className="mb-3 rounded-2xl bg-bg px-4 py-3 text-[13px] leading-[1.7] text-sub">
+          사주에서 새해는 <Term name="입춘" />에 시작해요. <b className="text-ink">{ipchunDay.getUTCMonth() + 1}월 {ipchunDay.getUTCDate()}일</b>까지는
+          아직 지난해 기운이라, 아래 {r.yearName} 운세는 그날부터 도는 흐름이에요.
+        </p>
+      )}
       <div className="flex items-center gap-4">
         <div className="flex h-[78px] w-[78px] shrink-0 flex-col items-center justify-center rounded-[22px]" style={{ background: tone.bg }}>
           <span className="text-[28px] font-extrabold leading-none tabular-nums" style={{ color: tone.fg }}>{r.total}</span>

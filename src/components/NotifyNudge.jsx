@@ -33,7 +33,7 @@ export default function NotifyNudge({ toast }) {
     saveNotify({ ...cfg, on: true });
     syncConfigToSW();
     registerPeriodicSync();
-    toast?.('내일 아침 8시에 띠링! 알려 드릴게요. 시각은 설정에서 바꿀 수 있어요');
+    toast?.('내일 아침 8시에 알려 드릴게요. 시각은 설정에서 바꿀 수 있어요');
     close();
   };
 
@@ -43,8 +43,8 @@ export default function NotifyNudge({ toast }) {
       <div className="flex items-center gap-3 pr-6">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#B5432F] text-[#FBE9B7]"><Bell size={20} /></span>
         <div className="min-w-0">
-          <p className="text-[16px] font-bold">내일 아침에도 띠링! 알려 드릴까요?</p>
-          <p className="mt-0.5 text-[13px] text-sub">매일 아침 8시, 내 띠 운세가 도착하면 알림으로 알려 드려요.</p>
+          <p className="text-[16px] font-bold">내일 아침에도 알려 드릴까요?</p>
+          <p className="mt-0.5 text-[13px] text-sub">매일 아침 8시, 오늘 운세 뽑을 때가 되면 알려 드려요.</p>
         </div>
       </div>
       {tip && <p className="mt-3 text-[13px] leading-[1.6] text-[#8a4b12]">{tip}</p>}
