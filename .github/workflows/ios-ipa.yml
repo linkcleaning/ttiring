@@ -1,0 +1,148 @@
+# 사주뽑기 아이폰 앱 만들어 앱스토어로 보내기
+#   ios/RELEASE.txt 의 숫자를 올려 push 하면 자동으로 돕니다.
+#   (깃허브가 맥을 잠깐 빌려서 아이폰 앱 파일을 만들고, App Store Connect로 보냅니다)
+#
+# 미리 넣어 두어야 하는 것 — 저장소 Settings → Secrets and variables → Actions
+#   ASC_KEY_ID     : App Store Connect API 열쇠 번호 (10자리)
+#   ASC_ISSUER_ID  : 발급자 ID (긴 영문·숫자)
+#   ASC_KEY_P8     : 내려받은 .p8 파일 내용을 통째로 붙여넣기 (-----BEGIN 줄부터 END 줄까지)
+#
+# 결과: App Store Connect → TestFlight 에 새 빌드가 올라옵니다.
+name: 아이폰 앱 만들어 앱스토어로 보내기
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/RELEASE.txt']
+  workflow_dispatch:
+    inputs:
+      buildNumber:
+        description: '빌드 번호 (비워 두면 ios/RELEASE.txt 값을 씁니다)'
+        required: false
+        default: ''
+      versionName:
+        description: '보이는 버전 (비워 두면 ios/RELEASE.txt 값을 씁니다)'
+        required: false
+        default: ''
+
+env:
+  TEAM_ID: Q9PV582B79
+  SCHEME: App
+  PROJECT: ios/App/App.xcodeproj
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 열쇠가 들어 있는지 먼저 확인
+        env:
+          K: ${{ secrets.ASC_KEY_ID }}
+          I: ${{ secrets.ASC_ISSUER_ID }}
+          P: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          MISSING=""
+          [ -z "$K" ] && MISSING="$MISSING ASC_KEY_ID"
+          [ -z "$I" ] && MISSING="$MISSING ASC_ISSUER_ID"
+          [ -z "$P" ] && MISSING="$MISSING ASC_KEY_P8"
+          if [ -n "$MISSING" ]; then
+            echo "::error::애플 열쇠가 아직 없습니다:$MISSING"
+            echo "저장소 Settings → Secrets and variables → Actions 에 넣어 주세요."
+            exit 1
+          fi
+          echo "열쇠 3개 모두 있음"
+
+      - name: 버전 읽기
+        run: |
+          BN="${{ inputs.buildNumber }}"; VN="${{ inputs.versionName }}"
+          [ -z "$BN" ] && BN=$(grep -oE 'buildNumber=[0-9]+' ios/RELEASE.txt | cut -d= -f2)
+          [ -z "$VN" ] && VN=$(grep -oE 'versionName=[0-9.]+' ios/RELEASE.txt | cut -d= -f2)
+          if [ -z "$BN" ] || [ -z "$VN" ]; then
+            echo "::error::ios/RELEASE.txt 에서 버전을 못 읽었습니다."; exit 1
+          fi
+          echo "BN=$BN" >> $GITHUB_ENV; echo "VN=$VN" >> $GITHUB_ENV
+          echo "만들 버전: $VN (빌드 $BN)"
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap sync ios
+
+      - name: 애플 열쇠 꺼내 놓기
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p ~/private_keys ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P8" > ~/private_keys/AuthKey_$KEY_ID.p8
+          cp ~/private_keys/AuthKey_$KEY_ID.p8 ~/.appstoreconnect/private_keys/
+          chmod 600 ~/private_keys/AuthKey_$KEY_ID.p8 ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          echo "P8_PATH=$HOME/private_keys/AuthKey_$KEY_ID.p8" >> $GITHUB_ENV
+
+      - name: 아이폰 앱 묶기 (archive)
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$P8_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            DEVELOPMENT_TEAM="$TEAM_ID" \
+            MARKETING_VERSION="$VN" \
+            CURRENT_PROJECT_VERSION="$BN" \
+            CODE_SIGN_STYLE=Automatic \
+            -quiet || { echo "::error::앱을 묶는 데 실패했습니다. 위 기록을 보세요."; exit 1; }
+
+      - name: 올릴 파일로 뽑기 (export)
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            -exportOptionsPlist ios/ExportOptions.plist \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$P8_PATH" \
+            -authenticationKeyID "$KEY_ID" \
+            -authenticationKeyIssuerID "$ISSUER_ID" \
+            -quiet || { echo "::error::앱 파일을 뽑는 데 실패했습니다."; exit 1; }
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: 앱스토어로 보내기
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          IPA=$(ls "$RUNNER_TEMP/export"/*.ipa | head -1)
+          echo "보낼 파일: $IPA"
+          xcrun altool --upload-app -f "$IPA" -t ios \
+            --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID" \
+            || { echo "::error::앱스토어로 보내지 못했습니다. 빌드 번호가 이미 쓴 번호인지 확인해 보세요."; exit 1; }
+          echo "보냈습니다. App Store Connect → TestFlight 에서 몇 분 뒤 보입니다."
+
+      - name: 열쇠 지우기
+        if: always()
+        run: rm -rf ~/private_keys ~/.appstoreconnect
+
+      - name: 앱 파일도 남겨 두기
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ttiring-ios-${{ env.VN }}-${{ env.BN }}
+          path: ${{ runner.temp }}/export/*.ipa
+          if-no-files-found: ignore
+          retention-days: 14
