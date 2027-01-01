@@ -54,9 +54,20 @@
           var r = e && e.reason;
           note(r && r.message ? r.message : String(r));
         });
-        setTimeout(function () {
+        var everDrawn = false;
+        var shown = false;
+        function check() {
           var root = document.getElementById('root');
-          if (root && root.innerHTML && root.innerHTML.length > 40) return; // 잘 그려졌어요
+          if (root && root.innerHTML && root.innerHTML.length > 40) { everDrawn = true; return; }
+          if (shown) return;
+          shown = true;
+          show(root);
+        }
+        // 처음 6초에 한 번, 그 뒤로도 계속 지켜봅니다
+        // (화면을 옮기다 뒤늦게 비워지는 경우까지 잡으려고요)
+        setTimeout(function () { check(); setInterval(function () { if (everDrawn) check(); }, 4000); }, 6000);
+
+        function show(root) {
           var why = errs.length ? errs.join(' / ') : '까닭을 못 찾았어요';
           root.innerHTML =
             '<div style="padding:28px 22px;font-family:-apple-system,system-ui,sans-serif;color:#2b2b33;line-height:1.7">'
@@ -69,7 +80,7 @@
             + '</div>';
           var b = document.getElementById('__again');
           if (b) b.onclick = function () { location.reload(); };
-        }, 6000);
+        }
       })();
     </script>
   </body>
