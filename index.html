@@ -37,5 +37,40 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
+    <!--
+      흰 화면 지킴이.
+      무슨 까닭이든 6초가 지나도 화면이 비어 있으면, 빈 화면 대신
+      무엇이 잘못됐는지 보여 줍니다. 모듈이 아예 안 읽히는 경우까지
+      잡으려고 일부러 옛날 문법으로, 따로 떼어 적었습니다.
+    -->
+    <script>
+      (function () {
+        var errs = [];
+        function note(m) { if (m && errs.indexOf(m) < 0 && errs.length < 4) errs.push(m); }
+        window.addEventListener('error', function (e) {
+          note(e && e.message ? e.message : String(e && e.type));
+        }, true);
+        window.addEventListener('unhandledrejection', function (e) {
+          var r = e && e.reason;
+          note(r && r.message ? r.message : String(r));
+        });
+        setTimeout(function () {
+          var root = document.getElementById('root');
+          if (root && root.innerHTML && root.innerHTML.length > 40) return; // 잘 그려졌어요
+          var why = errs.length ? errs.join(' / ') : '까닭을 못 찾았어요';
+          root.innerHTML =
+            '<div style="padding:28px 22px;font-family:-apple-system,system-ui,sans-serif;color:#2b2b33;line-height:1.7">'
+            + '<p style="font-size:17px;font-weight:700;margin:0 0 10px">화면을 여는 데 문제가 있어요</p>'
+            + '<p style="font-size:14px;margin:0 0 18px;color:#5b5b66">아래 버튼을 눌러 보시고, 그래도 안 되면 이 글을 그대로 찍어서 보내 주세요.</p>'
+            + '<button id="__again" style="width:100%;padding:13px;border:0;border-radius:11px;background:#B5432F;color:#fff;font-size:15px;font-weight:600">다시 불러오기</button>'
+            + '<p style="margin:22px 0 6px;font-size:12px;color:#8a8a96">기록</p>'
+            + '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px;color:#6b6b77;background:#f1f1f5;padding:11px;border-radius:9px;margin:0">'
+            + why.replace(/[<>&]/g, ' ') + '\n' + navigator.userAgent.replace(/[<>&]/g, ' ') + '</pre>'
+            + '</div>';
+          var b = document.getElementById('__again');
+          if (b) b.onclick = function () { location.reload(); };
+        }, 6000);
+      })();
+    </script>
   </body>
 </html>
