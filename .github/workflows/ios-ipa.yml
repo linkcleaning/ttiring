@@ -103,7 +103,8 @@ jobs:
             MARKETING_VERSION="$VN" \
             CURRENT_PROJECT_VERSION="$BN" \
             CODE_SIGN_STYLE=Automatic \
-            -quiet || { echo "::error::앱을 묶는 데 실패했습니다. 위 기록을 보세요."; exit 1; }
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            || { echo "::error::앱을 묶는 데 실패했습니다. 위 기록을 보세요."; exit 1; }
 
       - name: 올릴 파일로 뽑기 (export)
         env:
